@@ -38,9 +38,45 @@ from .voc_utils import create_list
 
 logger = setup_logger(__name__)
 
+
+def is_safe_tar_member(member, extrapath):
+    """Return True if extracting *member* cannot escape *extrapath* (CVE-2007-4559)."""
+    base = os.path.realpath(extrapath)
+    target = os.path.realpath(os.path.join(extrapath, member.name))
+    try:
+        if os.path.commonpath([base, target]) != base:
+            return False
+    except ValueError:
+        return False
+    if member.issym() or member.islnk():
+        link_target = os.path.realpath(
+            os.path.join(os.path.dirname(target), member.linkname))
+        try:
+            if os.path.commonpath([base, link_target]) != base:
+                return False
+        except ValueError:
+            return False
+    elif not (member.isfile() or member.isdir()):
+        return False
+    return True
+
+
+def safe_extract_tar(tf, extrapath):
+    """Extract a tar archive into *extrapath*, rejecting path traversal members."""
+    for member in tf.getmembers():
+        if not is_safe_tar_member(member, extrapath):
+            raise RuntimeError(
+                "Refusing to extract unsafe tar member: %s" % member.name)
+        try:
+            tf.extract(member, extrapath, filter="data")
+        except TypeError:  # Python < 3.12 has no filter kwarg; check above applies
+            tf.extract(member, extrapath)
+
+
 __all__ = [
     'get_weights_path', 'get_dataset_path', 'get_config_path',
-    'download_dataset', 'create_voc_list'
+    'download_dataset', 'create_voc_list', 'safe_extract_tar',
+    'is_safe_tar_member'
 ]
 
 WEIGHTS_HOME = osp.expanduser("~/.cache/paddle/weights")
@@ -483,7 +519,7 @@ def _decompress(fname):
 
     if fname.find('tar') >= 0:
         with tarfile.open(fname) as tf:
-            tf.extractall(path=fpath_tmp)
+            safe_extract_tar(tf, fpath_tmp)
     elif fname.find('zip') >= 0:
         with zipfile.ZipFile(fname) as zf:
             zf.extractall(path=fpath_tmp)
