@@ -15,7 +15,7 @@ try:
 except Exception:
     from collections import Sequence
 from .dataset import DetDataset, _make_dataset, _is_valid_file
-from ppdet.utils.download import download_dataset
+from ppdet.utils.download import download_dataset, safe_extract_tar
 
 logger = setup_logger(__name__)
 
@@ -63,7 +63,7 @@ class CULaneDataSet(DetDataset):
                     continue
                 if fname.find('.tar.gz') >= 0:
                     with tarfile.open(osp.join(self.dataset_dir, fname)) as tf:
-                        tf.extractall(path=self.dataset_dir)
+                        safe_extract_tar(tf, self.dataset_dir)
         logger.info("Dataset files are ready.")
 
     def parse_dataset(self):

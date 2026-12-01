@@ -225,7 +225,30 @@ def _decompress(fname):
 
     if fname.find('tar') >= 0:
         with tarfile.open(fname) as tf:
-            tf.extractall(path=fpath_tmp)
+            # Reject path-traversal / link members (CVE-2007-4559).
+            base = os.path.realpath(fpath_tmp)
+            for member in tf.getmembers():
+                target = os.path.realpath(os.path.join(fpath_tmp, member.name))
+                try:
+                    safe_member = os.path.commonpath([base, target]) == base
+                except ValueError:
+                    safe_member = False
+                if member.issym() or member.islnk():
+                    link = os.path.realpath(
+                        os.path.join(os.path.dirname(target), member.linkname))
+                    try:
+                        safe_member = safe_member and os.path.commonpath([base, link]) == base
+                    except ValueError:
+                        safe_member = False
+                elif not (member.isfile() or member.isdir()):
+                    safe_member = False
+                if not safe_member:
+                    raise RuntimeError(
+                        "Refusing to extract unsafe tar member: %s" % member.name)
+                try:
+                    tf.extract(member, fpath_tmp, filter="data")
+                except TypeError:  # Python < 3.12
+                    tf.extract(member, fpath_tmp)
     elif fname.find('zip') >= 0:
         with zipfile.ZipFile(fname) as zf:
             zf.extractall(path=fpath_tmp)
