@@ -66,7 +66,7 @@ class ArgsParser(ArgumentParser):
             s = s.strip()
             k, v = s.split('=', 1)
             if '.' not in k:
-                config[k] = yaml.load(v, Loader=yaml.Loader)
+                config[k] = yaml.safe_load(v)
             else:
                 keys = k.split('.')
                 if keys[0] not in config:
@@ -74,7 +74,7 @@ class ArgsParser(ArgumentParser):
                 cur = config[keys[0]]
                 for idx, key in enumerate(keys[1:]):
                     if idx == len(keys) - 2:
-                        cur[key] = yaml.load(v, Loader=yaml.Loader)
+                        cur[key] = yaml.safe_load(v)
                     else:
                         cur[key] = {}
                         cur = cur[key]

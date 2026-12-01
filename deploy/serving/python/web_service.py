@@ -77,7 +77,7 @@ class ArgsParser(ArgumentParser):
 
     def _parse_opt(self, opts, conf_path):
         f = open(conf_path)
-        config = yaml.load(f, Loader=yaml.Loader)
+        config = yaml.safe_load(f)
         if not opts:
             return config
         for s in opts:

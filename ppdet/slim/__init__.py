@@ -33,7 +33,7 @@ from ppdet.utils.checkpoint import load_pretrain_weight
 
 def build_slim_model(cfg, slim_cfg, mode='train'):
     with open(slim_cfg) as f:
-        slim_load_cfg = yaml.load(f, Loader=yaml.Loader)
+        slim_load_cfg = yaml.safe_load(f)
 
     if mode != 'train' and slim_load_cfg['slim'] == 'Distill':
         return cfg
