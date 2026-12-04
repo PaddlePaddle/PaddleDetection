@@ -153,7 +153,9 @@ class SimOTAAssigner(object):
             pos_gt_bboxes = np.empty_like(gt_bboxes).reshape(-1, 4)
         else:
             if len(gt_bboxes.shape) < 2:
-                gt_bboxes = gt_bboxes.resize(-1, 4)
+                # np.ndarray.resize() is in-place and returns None (and rejects
+                # a -1 dimension); reshape() is the correct out-of-place operation.
+                gt_bboxes = gt_bboxes.reshape(-1, 4)
             pos_gt_bboxes = gt_bboxes[pos_assigned_gt_inds, :]
         return pos_inds, neg_inds, pos_gt_bboxes, pos_assigned_gt_inds
 
